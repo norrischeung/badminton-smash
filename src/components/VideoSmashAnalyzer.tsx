@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import { Upload, Flag, Calculator, SkipBack, SkipForward } from "lucide-react";
+import { Camera, Upload, Flag, Calculator, SkipBack, SkipForward } from "lucide-react";
 import { calculateSmashSpeedKmh, getSpeedRating } from "@/utils/smashPhysics";
 
 interface VideoSmashAnalyzerProps {
@@ -15,7 +15,7 @@ export default function VideoSmashAnalyzer({ onNewRecord }: VideoSmashAnalyzerPr
   const [hitTime, setHitTime] = useState<number | null>(null);
   const [endTime, setEndTime] = useState<number | null>(null);
   const [distance, setDistance] = useState<number>(11.5);
-  const [slowMoFactor, setSlowMoFactor] = useState<number>(8); // iPhone 240fps 匯出為 30fps 時慢 8 倍
+  const [slowMoFactor, setSlowMoFactor] = useState<number>(8);
   const [calculatedSpeed, setCalculatedSpeed] = useState<number | null>(null);
   const [realFlightMs, setRealFlightMs] = useState<number | null>(null);
 
@@ -43,7 +43,6 @@ export default function VideoSmashAnalyzer({ onNewRecord }: VideoSmashAnalyzerPr
   const handleCalculate = () => {
     if (hitTime === null || endTime === null || endTime <= hitTime) return;
     const videoDeltaSec = endTime - hitTime;
-    // 還原真實物理時間（除以慢動作倍數）
     const realSeconds = videoDeltaSec / slowMoFactor;
     const flightMs = Math.round(realSeconds * 1000);
     const speed = calculateSmashSpeedKmh(distance, flightMs);
@@ -57,27 +56,43 @@ export default function VideoSmashAnalyzer({ onNewRecord }: VideoSmashAnalyzerPr
 
   return (
     <div className="flex flex-col gap-4">
-      {/* 1. 上傳影片或播放器 */}
+      {/* 1. 直接開相機拍片 / 揀相簿 / 影片播放器 */}
       {!videoUrl ? (
-        <label className="rounded-3xl bg-slate-900 border-2 border-dashed border-slate-700 hover:border-emerald-500 p-8 flex flex-col items-center justify-center text-center gap-3 cursor-pointer transition">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
-            <Upload className="w-6 h-6" />
-          </div>
+        <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6 flex flex-col items-center justify-center text-center gap-4">
           <div>
             <div className="text-sm font-black text-white">
-              從 iPhone 相簿選擇殺球影片
+              拍低殺球再逐格計球速
             </div>
             <div className="text-xs text-slate-400 mt-1">
-              建議使用 iPhone「慢動作 (240fps)」側面拍攝，誤差最細
+              可以直接開相機拍攝，或者由相簿揀現有影片
             </div>
           </div>
-          <input
-            type="file"
-            accept="video/*"
-            onChange={handleFileChange}
-            className="hidden"
-          />
-        </label>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
+            <label className="py-3.5 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-sm flex items-center justify-center gap-2 cursor-pointer transition">
+              <Camera className="w-4 h-4 shrink-0" />
+              <span>即開相機拍片</span>
+              <input
+                type="file"
+                accept="video/*"
+                capture="environment"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+            </label>
+
+            <label className="py-3.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer transition">
+              <Upload className="w-4 h-4 shrink-0" />
+              <span>從相簿選擇</span>
+              <input
+                type="file"
+                accept="video/*"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+            </label>
+          </div>
+        </div>
       ) : (
         <div className="rounded-3xl bg-slate-900 border border-slate-800 p-3 flex flex-col gap-3">
           <video
@@ -129,7 +144,7 @@ export default function VideoSmashAnalyzer({ onNewRecord }: VideoSmashAnalyzerPr
               onClick={() => setHitTime(currentTime)}
               className="py-2.5 px-3 rounded-xl bg-sky-500/15 border border-sky-500/40 text-sky-300 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Flag className="w-3.5 h-3.5" />
+              <Flag className="w-3.5 h-3.5 shrink-0" />
               <span>
                 1. 設為擊球點 {hitTime !== null ? `(${hitTime.toFixed(3)}s)` : ""}
               </span>
@@ -139,22 +154,35 @@ export default function VideoSmashAnalyzer({ onNewRecord }: VideoSmashAnalyzerPr
               onClick={() => setEndTime(currentTime)}
               className="py-2.5 px-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Flag className="w-3.5 h-3.5" />
+              <Flag className="w-3.5 h-3.5 shrink-0" />
               <span>
                 2. 設為落地點 {endTime !== null ? `(${endTime.toFixed(3)}s)` : ""}
               </span>
             </button>
           </div>
 
-          <label className="text-center text-xs font-bold text-slate-400 hover:text-white cursor-pointer">
-            更換另一段影片
-            <input
-              type="file"
-              accept="video/*"
-              onChange={handleFileChange}
-              className="hidden"
-            />
-          </label>
+          <div className="flex items-center justify-center gap-4 text-xs font-bold text-slate-400 pt-0.5">
+            <label className="hover:text-emerald-400 cursor-pointer">
+              重新拍片
+              <input
+                type="file"
+                accept="video/*"
+                capture="environment"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+            </label>
+            <span>•</span>
+            <label className="hover:text-white cursor-pointer">
+              改由相簿揀片
+              <input
+                type="file"
+                accept="video/*"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+            </label>
+          </div>
         </div>
       )}
 
